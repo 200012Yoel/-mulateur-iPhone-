@@ -22901,23 +22901,7 @@ var youtubeTemplate = `
                         window.showCallNotification(name, photo);
                     }
                 }
-                const appIcons = document.querySelectorAll(".app-icon[data-app]");
-                appIcons.forEach((icon) => {
-                    icon.addEventListener("click", (e) => {
-                        e.preventDefault();
-                        const appId = icon.getAttribute("data-app");
-                        if (appId === "maps") {
-                            window.requestedMapLocation = (icon.getAttribute("data-location") || "").toLowerCase();
-                        } else {
-                            window.requestedMapLocation = "";
-                        }
-                        icon.blur();
-                        document.activeElement?.blur();
-                        if (appId) {
-                            openApp(appId);
-                        }
-                    });
-                });
+                // Bind each icon once, including icons created on later renders.
                 function initializeAppSystemListeners() {
                     const appIcons2 = document.querySelectorAll(".app-icon[data-app]");
                     appIcons2.forEach((icon) => {
@@ -27495,20 +27479,8 @@ var youtubeTemplate = `
                     if (typeof initializeAppSwitcher === "function") initializeAppSwitcher();
                     if (typeof initializeIconDragAndDrop === "function") initializeIconDragAndDrop();
                     if (typeof initializeControlCenter === "function") initializeControlCenter();
-                    requestInitialPermissions();
                 } catch (err) {
                     console.error("Initialization error:", err);
-                }
-                async function requestInitialPermissions() {
-                    if (localStorage.getItem("ios_permissions_requested")) return;
-                    try {
-                        await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                        localStorage.setItem("ios_permissions_requested", "true");
-                        console.log("Permissions granted");
-                    } catch (err) {
-                        console.warn("Permissions denied or prompt failed", err);
-                        localStorage.setItem("ios_permissions_requested", "true");
-                    }
                 }
                 if (window.DeviceOrientationEvent) {
                     const screen = document.querySelector(".iphone-screen");
