@@ -22901,23 +22901,7 @@ var youtubeTemplate = `
                         window.showCallNotification(name, photo);
                     }
                 }
-                const appIcons = document.querySelectorAll(".app-icon[data-app]");
-                appIcons.forEach((icon) => {
-                    icon.addEventListener("click", (e) => {
-                        e.preventDefault();
-                        const appId = icon.getAttribute("data-app");
-                        if (appId === "maps") {
-                            window.requestedMapLocation = (icon.getAttribute("data-location") || "").toLowerCase();
-                        } else {
-                            window.requestedMapLocation = "";
-                        }
-                        icon.blur();
-                        document.activeElement?.blur();
-                        if (appId) {
-                            openApp(appId);
-                        }
-                    });
-                });
+                // Bind each icon once, including icons created on later renders.
                 function initializeAppSystemListeners() {
                     const appIcons2 = document.querySelectorAll(".app-icon[data-app]");
                     appIcons2.forEach((icon) => {
@@ -23965,7 +23949,12 @@ var youtubeTemplate = `
                 if (!indicator) return;
                 let touchStartY = 0;
                 let isDragging = false;
+                let draggedIndicator = false;
+                indicator.setAttribute("role", "button");
+                indicator.setAttribute("aria-label", "Revenir à l’accueil");
+                indicator.tabIndex = 0;
                 const handleStart = (y) => {
+                    draggedIndicator = false;
                     document.querySelectorAll("iframe").forEach(el => el.style.pointerEvents = "none");
                     if (window.hideSystemKeyboard) window.hideSystemKeyboard();
                     if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) {
@@ -24006,6 +23995,7 @@ var youtubeTemplate = `
                     if (!isDragging) return;
                     isDragging = false;
                     const deltaY = touchStartY - y;
+                    draggedIndicator ||= Math.abs(deltaY) > 10;
 
                     const ccOverlay = document.getElementById("control-center-overlay");
                     const activeCCModal = document.querySelector(".cc-modal.modal-active");
@@ -24099,7 +24089,19 @@ var youtubeTemplate = `
                     if (e.touches.length === 1) handleStart(e.touches[0].clientY);
                 }, { passive: false });
                 indicator.addEventListener("mousedown", (e) => {
-                    handleStart(e.clientY);
+                    if (e.button === 0) handleStart(e.clientY);
+                });
+                const goHome = () => {
+                    if (appView?.classList.contains("active") && typeof window.closeApp === "function") window.closeApp();
+                };
+                indicator.addEventListener("click", (e) => {
+                    if (!draggedIndicator || e.detail === 0) goHome();
+                });
+                indicator.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome(); }
+                });
+                window.addEventListener("touchcancel", () => {
+                    if (isDragging) { handleEnd(touchStartY); draggedIndicator = true; }
                 });
                 window.addEventListener("message", (e) => {
                     if (e.data && e.data.action === "closeApp") {
@@ -27495,20 +27497,8 @@ var youtubeTemplate = `
                     if (typeof initializeAppSwitcher === "function") initializeAppSwitcher();
                     if (typeof initializeIconDragAndDrop === "function") initializeIconDragAndDrop();
                     if (typeof initializeControlCenter === "function") initializeControlCenter();
-                    requestInitialPermissions();
                 } catch (err) {
                     console.error("Initialization error:", err);
-                }
-                async function requestInitialPermissions() {
-                    if (localStorage.getItem("ios_permissions_requested")) return;
-                    try {
-                        await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                        localStorage.setItem("ios_permissions_requested", "true");
-                        console.log("Permissions granted");
-                    } catch (err) {
-                        console.warn("Permissions denied or prompt failed", err);
-                        localStorage.setItem("ios_permissions_requested", "true");
-                    }
                 }
                 if (window.DeviceOrientationEvent) {
                     const screen = document.querySelector(".iphone-screen");
@@ -27535,9 +27525,11 @@ var youtubeTemplate = `
             function applyScale() {
                 var screenWidth = window.innerWidth;
                 var screenHeight = window.innerHeight;
-                var scaleX = (screenWidth - 40) / 410;
-                var scaleY = (screenHeight - 40) / 880;
-                var scale = Math.min(scaleX, scaleY) * 0.86;
+                var compact = screenWidth <= 540;
+                var gutter = compact ? 12 : 40;
+                var scaleX = (screenWidth - gutter) / 410;
+                var scaleY = (screenHeight - gutter) / 880;
+                var scale = Math.max(0.1, Math.min(1, Math.min(scaleX, scaleY) * (compact ? 1 : 0.86)));
 
                 var oldStyle = document.getElementById('locked-scale-css');
                 if (oldStyle) {
